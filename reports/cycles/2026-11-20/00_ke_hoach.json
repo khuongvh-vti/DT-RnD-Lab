@@ -1,0 +1,24 @@
+{
+  "dt": [
+    {
+      "member": "physics",
+      "title": "Hiệu chỉnh mô hình nhiệt & DGA cho MBA 110 kV",
+      "question": "Tổng hợp phương pháp hiệu chỉnh tham số mô hình nhiệt (IEC 60076-7) từ dữ liệu điểm nóng thực tế tại VN và xác định ngưỡng/xu hướng DGA cảnh báo sớm phù hợp cho điều kiện khí hậu Việt Nam."
+    },
+    {
+      "member": "substation",
+      "title": "Xây dựng Topology & Trạng thái Real-time từ SCD",
+      "question": "Thiết kế quy trình dựng Topology cấp trạm 110 kV và liên kết trạng thái thiết bị (máy cắt, GIS, MBA) từ file SCD/SCD để phục vụ hiển thị trên Digital Twin."
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát sang IEC 61850 & CIM",
+      "question": "Xác định danh mục Logical Nodes (SIML, SPDC, STMP, YPTR...) và cấu trúc CIM cần thiết để ánh xạ các tín hiệu nhiệt độ, DGA, PD từ MBA vào hệ thống tuân thủ IEC 61850-90-3."
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế Health Index & Xử lý Cold Start",
+      "question": "Đề xuất công thức tính Health Index giải thích được cho MBA dựa trên dữ liệu online + lịch sử thí nghiệm, và phương pháp phát hiện bất thường khi thiếu dữ liệu lịch sử (Cold Start)."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "dt": [
+    {
+      "member": "physics",
+      "title": "Hiệu chỉnh mô hình nhiệt MBA 110kV từ số đo điểm nóng thực tế",
+      "question": "Xây dựng quy trình hiệu chỉnh tham số mô hình nhiệt (thermal model) theo IEC 60076-7 sử dụng dữ liệu nhiệt độ cuộn dây/bushing đo được trực tiếp tại các trạm mẫu, xác định độ lệch cho phép và phương pháp cập nhật hằng số truyền nhiệt."
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát sang IEC 61850 Logical Nodes & CIM",
+      "question": "Xác định ánh xạ chi tiết từ các tín hiệu vật lý (nhiệt độ, DGA, PD) sang các Logical Node chuẩn (SIML, SPDC, STMP, YPTR...) và cấu trúc CIM cho Transformer DT để đảm bảo tương thích hệ thống."
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế Health Index giải thích được cho MBA",
+      "question": "Phát triển thuật toán tính chỉ số sức khỏe thiết bị (Health Index) kết hợp mô hình vật lý và Machine Learning, có khả năng giải thích nguyên nhân suy giảm dựa trên dữ liệu online và lịch sử thí nghiệm."
+    },
+    {
+      "member": "substation",
+      "title": "Nghiên cứu thường trực – Chuyên viên Substation DT (trạm 110 kV)",
+      "question": "Dựng DT cấp trạm từ file SCD và danh mục thiết bị như thế nào để có topology + trạng thái real-time?"
+    }
+  ],
+  "monitoring": [
+    {
+      "member": "pd_expert",
+      "title": "So sánh hiệu năng UHF vs HFCT cho MBA/GIS trong môi trường nhiễu cao tại VN",
+      "question": "Tổng hợp dữ liệu từ [W#] về độ nhạy, tỷ lệ báo động sai (false alarm) và khả năng chống nhiễu của UHF/HFCT/TEV/AE đối với MBA 110kV+ và GIS; xác định phương pháp tối ưu cho từng loại thiết bị tại điều kiện thực tế Việt Nam."
+    },
+    {
+      "member": "dga_oil",
+      "title": "Đánh giá độ chính xác DGA online theo CIGRE TB 783 so với lấy mẫu truyền thống",
+      "question": "Liệt kê các hệ thống DGA online thương mại đáp ứng tiêu chuẩn CIGRE TB 783; so sánh sai số đo lường và quy trình hiệu chuẩn tại hiện trường so với phương pháp lấy mẫu thủ công."
+    },
+    {
+      "member": "sensors_thermal",
+      "title": "Yêu cầu kỹ thuật DTS cho cáp ngầm 110/220kV và tính toán khả năng tải động (RTTR)",
+      "question": "Xác định thông số kỹ thuật tối thiểu của hệ thống DTS cho cáp ngầm 110/220kV theo tiêu chuẩn quốc tế; thực hiện mô phỏng sơ bộ để đánh giá tác động của giám sát nhiệt đến khả năng tải động (RTTR) tại các trạm Việt Nam."
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát online sang IEC 61850 Logical Nodes và CIM",
+      "question": "Xây dựng bản ánh xạ cụ thể: Dữ liệu PD/DGA/Nhiệt độ từ cảm biến online cần được gán vào các Logical Node nào (SIML, SPDC, STMP, YPTR...) trong mô hình IEC 61850 để tương thích với SCADA/DT của EVN."
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế Health Index cho MBA khi dữ liệu lịch sử ít (Cold Start)",
+      "question": "Đề xuất phương pháp Hybrid Physics-ML hoặc Synthetic Data để xây dựng chỉ số sức khỏe (Health Index) cho MBA 110kV trong giai đoạn đầu triển khai khi chưa có đủ dữ liệu vận hành dài hạn."
+    }
+  ],
+  "asset_health": [
+    {
+      "member": "health_index",
+      "title": "Xây dựng bộ tham số tối thiểu và công thức tính Health Index (HI) cho MBA 110 kV dựa trên biên bản thí nghiệm định kỳ (DGA, nhiệt độ, PD)",
+      "question": "Liệt kê các chỉ số đầu vào bắt buộc từ biên bản thí nghiệm (ví dụ: tỷ số DGA Duval Triangle, điện trở cách điện, tan delta) và trọng số tương ứng để tính HI theo chuẩn IEC 60075/IEEE C57.91; xác định ngưỡng cảnh báo (Warning/Critical) cho từng chỉ số."
+    },
+    {
+      "member": "maintenance_strategy",
+      "title": "Thiết lập ma trận rủi ro (Probabilistic Risk Assessment) và lộ trình chuyển đổi từ bảo dưỡng định kỳ sang CBM cho trạm 110 kV",
+      "question": "Xây dựng ma trận rủi ro (xác suất × hậu quả) cho các mode hư hỏng MBA 110 kV; đề xuất điều kiện tiên quyết về dữ liệu lịch sử và hạ tầng IoT để chuyển đổi thành công từ bảo dưỡng định kỳ sang CBM."
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế mô hình Hybrid Physics-ML để tính HI cho trường hợp 'Cold Start' (thiếu dữ liệu lịch sử)",
+      "question": "Đề xuất phương pháp kết hợp quy luật vật lý (thermal aging, DGA kinetics) với Machine Learning để ước lượng Health Index khi chưa có đủ dữ liệu vận hành dài hạn, đảm bảo tính giải thích được (Explainable AI)."
+    },
+    {
+      "member": "benchmark",
+      "title": "Tổng hợp tính năng và mô hình kinh tế của các giải pháp Transformer Digital Twin thương mại hiện có trên thị trường",
+      "question": "Liệt kê các tính năng Health Index/CBM cụ thể của các vendor quốc tế (Siemens, ABB, GE) và dự báo chi phí triển khai; rút ra bài học về rào cản kỹ thuật khi áp dụng tại Việt Nam."
+    }
+  ],
+  "bess": [
+    {
+      "member": "bess_tech",
+      "title": "Xác định kiến trúc giám sát an toàn BESS (Cell/BMS/PCS) và giải pháp cảnh báo sớm Thermal Runaway khả thi tại VN",
+      "question": "Tổng hợp các tiêu chuẩn IEC 62061, IEC 62435, NFPA 855 về hệ thống P&G cho BESS; so sánh hiệu quả của cảm biến khí (H2, CO), nhiệt độ cell vi mô và giám sát điện hóa trong việc phát hiện sớm Thermal Runaway; đề xuất kiến trúc kết nối BMS-EMS-Central Monitoring tối ưu chi phí cho dự án 10-50 MWh tại VN."
+    },
+    {
+      "member": "grid_integration",
+      "title": "Rà soát yêu cầu kỹ thuật đấu nối BESS 110 kV vào lưới truyền tải và dịch vụ phụ trợ theo quy định EVN/NPT",
+      "question": "Liệt kê các yêu cầu cụ thể của EVN/NPT về thông số kỹ thuật, bảo vệ, ổn định tần số/voltage (FRR, AVC) cho BESS đấu nối 110 kV; xác định giao thức truyền thông bắt buộc (IEC 61850-7-420, DNP3, IEC 60870-5-104) để kết nối SCADA/Điều độ."
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát BESS (nhiệt, khí, điện áp cell) sang Logical Nodes IEC 61850 và CIM cho mô hình Digital Twin",
+      "question": "Xây dựng bản ánh xạ chi tiết: Các tín hiệu đầu ra từ BMS/EMS (nhiệt độ, dòng sạc/xả, trạng thái lỗi) tương ứng với các Logical Node nào trong IEC 61850-7-420 (ví dụ: SPDC, YPTR, SIML, STMP) và đối tượng CIM nào để tích hợp vào mô hình DT."
+    },
+    {
+      "member": "ot_cyber",
+      "title": "Thiết kế kiến trúc phân vùng mạng OT/IT và danh mục tín hiệu tối thiểu cho hệ thống giám sát BESS an toàn",
+      "question": "Đề xuất sơ đồ phân vùng mạng (Zone 0-3 theo IEC 62443) cho hệ thống giám sát BESS tại trạm 110 kV; xác định danh mục tín hiệu tối thiểu cần thu thập từ BMS/EMS để đảm bảo an toàn cháy nổ và tuân thủ yêu cầu kết nối của EVN."
+    }
+  ],
+  "market": [
+    {
+      "member": "tender_analyst",
+      "title": "Sàng lọc gói thầu TBA (30 ngày tới) có hạng mục SCADA/Online Monitoring cho trạm biến áp và BESS",
+      "question": "Liệt kê các gói thầu dự kiến đấu thầu trong 30 ngày tới thuộc KHLCNT/HSMT của EVN, NPT và các TCT Điện lực có yêu cầu kỹ thuật về hệ thống giám sát trực tuyến (Online Monitoring), SCADA cho trạm biến áp hoặc BESS; trích xuất tên gói thầu, hạn nộp hồ sơ, đơn vị chủ đầu tư và tóm tắt tiêu chí kỹ thuật liên quan."
+    },
+    {
+      "member": "competitor_watch",
+      "title": "Phân tích chiến thắng của đối thủ trong các gói giám sát online/BESS gần đây",
+      "question": "Tổng hợp danh sách các nhà thầu (trong nước và quốc tế) đã trúng thầu các gói dịch vụ giám sát trực tuyến, SCADA hoặc vận hành BESS tại Việt Nam trong 12 tháng qua; cung cấp tên dự án, đơn vị chủ đầu tư, cấu hình giải pháp đề xuất và mức giá trúng thầu ước tính."
+    },
+    {
+      "member": "vn_market",
+      "title": "Đánh giá tiềm năng Pilot Transformer Digital Twin tại các TCT Điện lực Q1/2027",
+      "question": "Xác định danh sách các Tổng công ty Điện lực (TCT) hoặc nhà máy điện có kế hoạch đầu tư, nâng cấp trạm biến áp trong Q1/2027 và đánh giá mức độ sẵn sàng chấp nhận nghiệm thu giải pháp Transformer Digital Twin; tổng hợp các quy định pháp lý hiện hành về nghiệm thu phần mềm số hóa tài sản."
+    },
+    {
+      "member": "benchmark",
+      "title": "Benchmark tính năng và chi phí của giải pháp Transformer Digital Twin thương mại",
+      "question": "Tổng hợp danh sách các tính năng cốt lõi (feature set) và mức giá tham khảo (CAPEX/OPEX) của các giải pháp Transformer Digital Twin thương mại từ các vendor quốc tế (Siemens, GE, ABB, Schneider...) đang được triển khai tại Trung Quốc và Châu Âu; rút ra bài học về khả năng áp dụng và rào cản kỹ thuật cho thị trường Việt Nam."
+    }
+  ]
+}

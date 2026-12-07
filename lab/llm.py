@@ -20,6 +20,8 @@ class OllamaClient:
         self.temperature = temperature
         self.num_ctx = num_ctx
         self.timeout_s = timeout_s
+        self.think_default = False  # `dtlab.py eval --think` bật cho mọi vai trò
+        self.think_roles: set[str] = set()  # settings ollama.think_roles – chỉ các vai trò suy luận kỹ thuật
 
     # ---------- HTTP ----------
     def _post(self, path: str, body: dict) -> dict:
@@ -41,7 +43,9 @@ class OllamaClient:
             return []
 
     # ---------- Chat ----------
-    def chat(self, system: str, user: str, think: bool = False, **_) -> str:
+    def chat(self, system: str, user: str, think: bool | None = None, role: str | None = None, **_) -> str:
+        if think is None:
+            think = self.think_default or (role in self.think_roles)
         body = {
             "model": self.chat_model,
             "messages": [{"role": "system", "content": system},
@@ -56,7 +60,7 @@ class OllamaClient:
         return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
     def chat_json(self, system: str, user: str, **_):
-        raw = self.chat(system, user + "\n\nChỉ trả về JSON hợp lệ, không giải thích.")
+        raw = self.chat(system, user + "\n\nChỉ trả về JSON hợp lệ, không giải thích.", think=False)
         m = re.search(r"(\{.*\}|\[.*\])", raw, flags=re.S)
         if not m:
             raise LLMError(f"Model không trả JSON: {raw[:300]}")

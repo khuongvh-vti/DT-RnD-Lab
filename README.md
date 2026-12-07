@@ -45,7 +45,15 @@ python3 dtlab.py ask "Ngưỡng cảnh báo DGA cho MBA 110 kV?"
 python3 dtlab.py thermal --load 1.2 --ambient 35 --cooling ONAF
 python3 dtlab.py scl tests/data/sample.scd                 # khung Substation DT từ file SCD
 python3 dtlab.py dga --h2 100 --ch4 120 --c2h2 1 --c2h4 50 --c2h6 65
+python3 dtlab.py eval --quick --local-only               # chấm điểm phòng R&D bằng bộ 45 câu chuẩn (tests/eval/)
+python3 dtlab.py eval --compare                          # so sánh các lần chạy (model/cấu hình khác nhau)
+bash scripts/sync_repo.sh                                # đồng bộ git Mac ↔ GitHub (chạy một lần nếu push tự động lỗi)
 ```
+
+**Công cụ trước, LLM sau (lab/tools.py):** câu hỏi có số liệu DGA (H2, CH4, C2H2, C2H4, C2H6, CO, CO2) hoặc tải/nhiệt độ
+MBA được tính bằng `lab/physics` rồi đưa kết quả vào prompt – Qwen chỉ diễn giải, không tự tính.
+**Tìm kiếm song ngữ:** thêm lượt tìm chỉ bằng thuật ngữ tiếng Anh + gộp RRF (và vector khi có embedding) để tiêu chuẩn gốc
+IEC/CIGRE (PDF tiếng Anh) không bị fact sheet tiếng Việt lấn át. Kho cũng nạp báo cáo nội bộ đã kiểm chứng (nhãn riêng, ưu tiên thấp).
 Chạy tự động: `bash scripts/install_app.sh` (server luôn chạy nền và tự làm báo cáo 3 ngày/lần).
 
 ## Ứng dụng web trên Chrome (giống EnglishCoach) – http://localhost:8766

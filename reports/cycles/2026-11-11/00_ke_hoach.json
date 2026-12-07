@@ -1,0 +1,46 @@
+{
+  "dt": [
+    {
+      "member": "physics",
+      "title": "Hiệu chỉnh mô hình nhiệt & xác định ngưỡng DGA cho MBA 110 kV",
+      "question": "Thực hiện hiệu chỉnh tham số mô hình nhiệt theo IEC 60076-7 bằng dữ liệu điểm nóng thực tế từ các trạm mẫu tại VN; đồng thời đề xuất ngưỡng cảnh báo sớm và xu hướng DGA đặc thù cho MBA 110 kV trong điều kiện khí hậu nhiệt đới."
+    },
+    {
+      "member": "substation",
+      "title": "Xây dựng topology DT cấp trạm từ SCD & xác định chức năng giá trị nhất",
+      "question": "Thiết kế quy trình dựng Topology Substation DT 110 kV từ file SCD và danh mục thiết bị để hiển thị trạng thái real-time; đồng thời đánh giá các chức năng DT (giám sát, dự báo, điều khiển) có giá trị cao nhất cho trạm không người trực."
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát sang IEC 61850 Logical Nodes & CIM",
+      "question": "Xây dựng bản ánh xạ chi tiết từ các tín hiệu giám sát (nhiệt độ, DGA, PD) sang các Logical Nodes chuẩn IEC 61850 (SIML, SPDC, STMP, YPTR...) và mô hình thông tin CIM phù hợp cho kiến trúc Transformer DT."
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế Health Index & giải pháp Cold Start cho dữ liệu ít",
+      "question": "Phát triển phương pháp thiết kế Health Index giải thích được cho MBA dựa trên kết hợp dữ liệu online và lịch sử thí nghiệm; đề xuất thuật toán phát hiện bất thường hiệu quả trong giai đoạn Cold Start khi dữ liệu lịch sử còn hạn chế."
+    }
+  ],
+  "market": [
+    {
+      "member": "tender_analyst",
+      "title": "Sàng lọc gói thầu TBA 30 ngày tới có hạng mục SCADA/Giám sát Online",
+      "question": "Liệt kê các gói thầu (KHLCNT/HSMT) trong vòng 30 ngày tới tại EVN/NPT/TCT ĐL có yêu cầu kỹ thuật về 'Online Monitoring', 'Digital Twin' hoặc 'SCADA' cho trạm biến áp/thủy điện, kèm hạn nộp hồ sơ và giá dự toán."
+    },
+    {
+      "member": "competitor_watch",
+      "title": "Phân tích chiến thắng đối thủ trong các gói giám sát online/BESS gần đây",
+      "question": "Tổng hợp danh sách 5-10 nhà thầu (trong nước & quốc tế) vừa trúng thầu các gói 'Online Monitoring' hoặc 'BESS' tại Việt Nam trong 6 tháng qua, kèm cấu hình giải pháp đề xuất và mức giá trúng thầu."
+    },
+    {
+      "member": "vn_market",
+      "title": "Xác định đơn vị khách hàng tiềm năng cho Pilot Transformer DT Q1/2027",
+      "question": "Đề xuất danh sách 3-5 đơn vị (EVN, NPT, TCT ĐL hoặc KCN) có quy hoạch đầu tư trạm biến áp mới/nâng cấp trong Q1/2027 và điều kiện nghiệm thu cụ thể cho giải pháp Transformer Digital Twin."
+    },
+    {
+      "member": "benchmark",
+      "title": "Benchmark tính năng & giá tham khảo sản phẩm Transformer DT thương mại",
+      "question": "Tổng hợp danh sách các dòng Transformer Digital Twin thương mại (tên hãng, quốc gia), các tính năng cốt lõi (AI fault detection, thermal monitoring) và mức giá tham khảo trên thị trường quốc tế."
+    }
+  ]
+}

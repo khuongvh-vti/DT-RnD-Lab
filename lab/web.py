@@ -281,13 +281,28 @@ def vendor_domains(text: str, cfg: dict) -> list[str]:
     return out
 
 
+_JUNK_TITLE = re.compile(r"nghĩa là gì|là gì\?|định nghĩa|dictionary|từ điển|xổ số|bắn cá|game|đề thi|lời giải|"
+                         r"học toán|bài tập|truyện|phim|bóng đá|cá cược|casino|điều trị|bệnh", re.I)
+
+
+def blocked(r: "Result", cfg: dict) -> bool:
+    """Loại trang rác hay gặp khi Bing/DDG hiểu sai câu hỏi tiếng Việt (từ điển, giải bài tập, game, y tế…)."""
+    d = domain_of(r.url)
+    if any(d == x or d.endswith("." + x) for x in cfg.get("blocked", [])):
+        return True
+    return tier(r.url, cfg) == "other" and bool(_JUNK_TITLE.search(r.title or ""))
+
+
 def build_queries(question: str, keywords_en: str = "", cfg: dict | None = None, extra: list[str] | None = None,
-                  safe_only_keywords: bool = False) -> list[str]:
+                  safe_only_keywords: bool = False, prefer_keywords: bool = False) -> list[str]:
     cfg = cfg or load_cfg()
     base = keywords_en.strip() if (safe_only_keywords or not question) else question.strip()
     qs = [base[:200]]
     if keywords_en and not safe_only_keywords:
-        qs.append(keywords_en[:200])
+        if prefer_keywords:  # nhiệm vụ chu kỳ: câu hỏi tiếng Việt dài → để từ khóa tiếng Anh lên đầu, câu hỏi rút gọn ở cuối
+            qs = [keywords_en[:200], base[:120]]
+        else:
+            qs.append(keywords_en[:200])
     for dom in vendor_domains(f"{question} {keywords_en}", cfg)[:3]:
         qs.append(f"site:{dom} {(keywords_en or base)[:150]}")
     qs += extra or []
@@ -302,13 +317,13 @@ def build_queries(question: str, keywords_en: str = "", cfg: dict | None = None,
 
 def research(question: str, keywords_en: str = "", cfg: dict | None = None, get=http_get, log=lambda *_: None,
              extra_queries: list[str] | None = None, safe_only_keywords: bool = False, cache_dir: Path | None = CACHE_DIR,
-             start_id: int = 1) -> WebResearch:
+             start_id: int = 1, prefer_keywords: bool = False) -> WebResearch:
     cfg = cfg or load_cfg()
     res = WebResearch()
     if not cfg.get("enabled", True):
         res.errors.append("đã tắt tra web trong config/web_sources.yaml")
         return res
-    res.queries = build_queries(question, keywords_en, cfg, extra_queries, safe_only_keywords)
+    res.queries = build_queries(question, keywords_en, cfg, extra_queries, safe_only_keywords, prefer_keywords)
     found: dict[str, Result] = {}
 
     def run(job):
@@ -330,9 +345,15 @@ def research(question: str, keywords_en: str = "", cfg: dict | None = None, get=
     rank = {"official": 0, "trusted": 1, "other": 2}
     qterms = _terms(f"{question} {keywords_en}")
     cands = sorted(found.values(), key=lambda r: (rank[tier(r.url, cfg)], -len(qterms & _terms(r.title + " " + r.snippet))))
+    cands = [c for c in cands if not blocked(c, cfg)]
+    # trang "Chưa xác minh" phải liên quan thật (≥ 2 thuật ngữ trùng) và chỉ lấy tối đa max_other trang
+    kterms = _terms(keywords_en) or qterms
+    good = [c for c in cands if tier(c.url, cfg) != "other"]
+    other = [c for c in cands if tier(c.url, cfg) == "other" and len(kterms & _terms(c.title + " " + c.snippet)) >= 2]
     if not cfg.get("allow_other_domains", True):
-        cands = [c for c in cands if tier(c.url, cfg) != "other"]
-    picked = cands[: int(cfg["max_pages"])]
+        other = []
+    n_other = max(0, min(int(cfg.get("max_other", 2)), int(cfg["max_pages"]) - len(good)))
+    picked = (good + other[:n_other])[: int(cfg["max_pages"])]
 
     def load(r: Result):
         if r.engine == "openalex":

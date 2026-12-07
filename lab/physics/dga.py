@@ -80,8 +80,29 @@ def typical_check(h2, ch4, c2h2, c2h4, c2h6, co=None, co2=None, oltc_communicati
 
 
 def diagnose(h2, ch4, c2h2, c2h4, c2h6, co=None, co2=None, oltc_communicating=False) -> dict:
+    """Theo đúng thứ tự Điều 9 IEC 60599: (a) so với giá trị điển hình trước → nếu mọi khí dưới điển hình thì
+    'DGA bình thường', KHÔNG chẩn đoán loại lỗi (Duval/tỷ số chỉ để tham khảo); (b) chỉ khi có khí vượt mới diễn giải lỗi."""
     z, pct = duval_triangle_1(ch4, c2h4, c2h2)
     rz, ratios = iec60599_ratio(h2, ch4, c2h2, c2h4, c2h6)
-    return {"duval": z, "duval_desc": FAULTS.get(z), "duval_pct": pct,
+    typ = typical_check(h2, ch4, c2h2, c2h4, c2h6, co, co2, oltc_communicating)
+    notes = []
+    if min(ch4, c2h4) < 10 or (0 < c2h2 < 10 and pct["C2H2"] >= 4):
+        notes.append("Có khí < 10 ppm: theo CIGRE TB 783 sai số monitor online ở mức này thường > 50 % → tỷ lệ Duval kém tin cậy, "
+                     "cần đối chiếu mẫu phòng thí nghiệm.")
+    if typ["status"] == "normal":
+        status = "normal"
+        conclusion = ("DGA BÌNH THƯỜNG – mọi khí dưới giá trị điển hình IEC 60599 (Bảng A.2), theo Điều 9a không chẩn đoán loại lỗi. "
+                      f"Duval ({z}) và tỷ số ({rz}) chỉ để tham khảo; tiếp tục theo dõi xu hướng/tốc độ tăng khí.")
+    else:
+        status = "fault_interpretation"
+        gases = ", ".join(f"{a['gas']} {a['value']:g} > {a['typical_upper']}" for a in typ["above"])
+        same = "hai phương pháp THỐNG NHẤT" if z == rz else "hai phương pháp KHÁC NHAU → ưu tiên xem xu hướng, lấy mẫu PTN"
+        conclusion = (f"Vượt giá trị điển hình ({gases}) → diễn giải lỗi: Duval 1 = {z} ({FAULTS.get(z)}), "
+                      f"IEC 60599 tỷ số = {rz} ({FAULTS.get(rz, 'không xác định')}); {same}. "
+                      "Bước tiếp (Điều 9b–c): tính tốc độ tăng khí, tăng tần suất lấy mẫu, cân nhắc thử nghiệm bổ sung/giảm tải.")
+    if typ.get("paper_note"):
+        notes.append(typ["paper_note"])
+    return {"status": status, "conclusion": conclusion, "notes": notes,
+            "duval": z, "duval_desc": FAULTS.get(z), "duval_pct": pct,
             "iec60599": rz, "iec60599_desc": FAULTS.get(rz, "Không xác định"), "ratios": ratios,
-            "agree": z == rz, "typical": typical_check(h2, ch4, c2h2, c2h4, c2h6, co, co2, oltc_communicating)}
+            "agree": z == rz, "typical": typ}

@@ -13,6 +13,13 @@ from pathlib import Path
 import numpy as np
 
 SUPPORTED = {".pdf", ".md", ".txt"}
+# Báo cáo NỘI BỘ đã kiểm chứng (Claude cloud + bản tin + báo cáo tuần) được nạp để phòng biết mình đã nghiên cứu gì.
+# KHÔNG nạp báo cáo chuyên viên Qwen (reports/cycles/*/<module>/) và BAO_CAO_3_NGAY.md để tránh tự nuôi lỗi của chính mình.
+INTERNAL_GLOBS = ["reports/cycles/*/CLOUD_3NGAY.md", "reports/20*-W*/*.md", "reports/news/*_BAN_TIN_NANG_LUONG.md"]
+INTERNAL_TAG = "BÁO CÁO NỘI BỘ – ưu tiên thấp hơn tài liệu gốc, cần đối chiếu"
+INTERNAL_WEIGHT = 0.6   # hạ điểm đoạn báo cáo nội bộ so với tiêu chuẩn/tài liệu gốc
+INTERNAL_MAX = 3        # tối đa số đoạn báo cáo nội bộ/bản tin trong một lần tìm (để không lấn tiêu chuẩn)
+PER_SOURCE_MAX = 3      # tối đa số đoạn từ CÙNG một tài liệu → chừa chỗ cho tiêu chuẩn gốc (PDF) thay vì toàn fact sheet
 
 
 @dataclass
@@ -23,11 +30,24 @@ class Hit:
     score: float
 
 
+def _pdftotext(path: Path) -> list[tuple[int, str]]:
+    """Dự phòng khi pypdf không đọc được (một số PDF tải từ IEC webstore làm pypdf 6.x báo 'Stream has ended')."""
+    import shutil
+    import subprocess
+    if not shutil.which("pdftotext"):
+        raise RuntimeError("pypdf lỗi và máy chưa có pdftotext (brew install poppler)")
+    out = subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True, timeout=300).stdout.decode("utf-8", "ignore")
+    return [(i + 1, t) for i, t in enumerate(out.split("\f")) if t.strip()]
+
+
 def _read_file(path: Path) -> list[tuple[int, str]]:
     if path.suffix.lower() == ".pdf":
-        from pypdf import PdfReader
-        reader = PdfReader(str(path))
-        return [(i + 1, (p.extract_text() or "")) for i, p in enumerate(reader.pages)]
+        try:
+            from pypdf import PdfReader
+            reader = PdfReader(str(path))
+            return [(i + 1, (p.extract_text() or "")) for i, p in enumerate(reader.pages)]
+        except Exception:
+            return _pdftotext(path)
     return [(1, path.read_text(encoding="utf-8", errors="ignore"))]
 
 
@@ -43,6 +63,10 @@ def chunk(text: str, size: int, overlap: int) -> list[str]:
 _STOP = set("và của cho các những là có được với trong về này đó thì mà khi để theo từ một như hay hoặc nào gì "
              "không đã đang sẽ rất cũng tại trên dưới ra vào so sánh hệ thống nào phù hợp the of and to in for a an is "
              "on with by as at or be are from that this".split())
+
+
+_VI_ASCII = set("cho theo tai la va cac co mot nhu khi de voi trong nao gi ma thi da dang se ra vao tu den hay hoac "
+                "can phai nen duoc mba tba".split())
 
 
 def _tokens(s: str) -> list[str]:
@@ -62,9 +86,14 @@ class KnowledgeBase:
         """)
 
     # ---------- Ingest ----------
-    def ingest(self, library: str, log=print) -> int:
+    def ingest(self, library: str, log=print, internal_globs: list[str] | None = None) -> int:
         added = 0
-        for path in sorted(Path(library).rglob("*")):
+        root = Path(library).resolve().parent
+        globs = INTERNAL_GLOBS if internal_globs is None else internal_globs
+        internal = sorted({p for g in globs for p in root.glob(g)
+                            if p.is_file() and "KIEM_TRA" not in p.name.upper()})  # báo cáo kiểm tra chứa đáp án bộ câu hỏi
+        files = [p for p in sorted(Path(library).rglob("*")) if p.suffix.lower() in SUPPORTED and not p.name.startswith("README")]
+        for path in files + internal:
             if path.suffix.lower() not in SUPPORTED or path.name.startswith("README"):
                 continue
             sha = hashlib.sha1(path.read_bytes()).hexdigest()
@@ -74,11 +103,17 @@ class KnowledgeBase:
                 missing = self.db.execute("SELECT COUNT(*) FROM chunks WHERE path=? AND vec IS NULL", (str(path),)).fetchone()[0]
                 if not (missing and self.llm is not None and self._embed(["ping"])[0] is not None):
                     continue
+            try:
+                pages = _read_file(path)
+            except Exception as e:  # một PDF hỏng/đang chép dở không được làm hỏng cả lần nạp kho
+                log(f"  ! bỏ qua {path.name}: {type(e).__name__}: {str(e)[:80]}")
+                continue
             self.db.execute("DELETE FROM chunks WHERE path=?", (str(path),))
-            pages = _read_file(path)
             head = next((ln[2:].strip() for _, t in pages[:1] for ln in t.splitlines() if ln.startswith("# ")), path.stem)
+            if path in internal:
+                head = f"{INTERNAL_TAG}: {head}"
             # gắn tiêu đề tài liệu vào mỗi đoạn để tìm kiếm & trích dẫn không mất ngữ cảnh (đoạn giữa file)
-            pieces = [(pg, c if c.lstrip().startswith("# ") else f"[{head}]\n{c}")
+            pieces = [(pg, c if (c.lstrip().startswith("# ") and path not in internal) else f"[{head}]\n{c}")
                       for pg, t in pages for c in chunk(t, self.size, self.overlap)]
             vecs = self._embed([c for _, c in pieces])
             for (pg, c), v in zip(pieces, vecs):
@@ -131,26 +166,61 @@ class KnowledgeBase:
                 qv = np.asarray(self.llm.embed([query])[0], dtype=np.float32)
             except Exception:
                 qv = None
-        scored = []  # (score, idx)
-        if qv is not None:
-            qn = qv / (np.linalg.norm(qv) + 1e-9)
-            for i, r in enumerate(rows):
-                if r[3]:
-                    vv = np.frombuffer(r[3], dtype=np.float32)
-                    scored.append((float(qn @ (vv / (np.linalg.norm(vv) + 1e-9))), i))
-        else:  # fallback: BM25 đơn giản
-            avg = sum(map(len, docs)) / len(docs)
-            q = _tokens(query)
-            n = len(docs)
+        avg = sum(map(len, docs)) / len(docs)
+        n = len(docs)
+
+        def bm25_rank(q: list[str]) -> list[tuple[float, int]]:
+            out = []
             for i, d in enumerate(docs):
                 if not any(w in sets[i] for w in q):
                     continue
                 tf = Counter(d)
-                s = sum(math.log(1 + n / (1 + df[w])) * tf[w] * 2.2 /
-                        (tf[w] + 1.2 * (0.25 + 0.75 * len(d) / avg)) for w in q if w in tf)
-                scored.append((s, i))
+                sc = sum(math.log(1 + n / (1 + df[w])) * tf[w] * 2.2 /
+                         (tf[w] + 1.2 * (0.25 + 0.75 * len(d) / avg)) for w in q if w in tf)
+                out.append((sc, i))
+            out.sort(key=lambda x: -x[0])
+            return out
+
+        q_all = _tokens(query)
+        bm25 = bm25_rank(q_all)
+        # Từ tiếng Việt hiếm trong kho tiếng Anh → IDF rất cao → fact sheet tiếng Việt luôn thắng, tiêu chuẩn gốc (PDF tiếng Anh)
+        # gần như không bao giờ được chọn (thống kê 105 báo cáo Qwen: chỉ 3,6 % trích dẫn từ PDF). Chạy thêm một lượt chỉ với
+        # thuật ngữ tiếng Anh/ký hiệu kỹ thuật rồi gộp xếp hạng (RRF) để tài liệu gốc có chỗ.
+        q_en = [w for w in q_all if w.isascii() and w not in _VI_ASCII]
+        lists = [bm25]
+        if q_en and len(q_en) < len(q_all):
+            lists.append(bm25_rank(q_en))
+        if qv is not None:  # có embedding → gộp thêm xếp hạng vector
+            qn = qv / (np.linalg.norm(qv) + 1e-9)
+            vec = []
+            for i, r in enumerate(rows):
+                if r[3]:
+                    vv = np.frombuffer(r[3], dtype=np.float32)
+                    vec.append((float(qn @ (vv / (np.linalg.norm(vv) + 1e-9))), i))
+            vec.sort(key=lambda x: -x[0])
+            lists.append(vec)
+        if len(lists) > 1:  # Reciprocal Rank Fusion
+            fused: dict[int, float] = {}
+            for lst in lists:
+                for rank, (_, i) in enumerate(lst[:200]):
+                    fused[i] = fused.get(i, 0.0) + 1.0 / (60 + rank)
+            scored = [(v, i) for i, v in fused.items()]
+        else:
+            scored = bm25
+        scored = [(v * (INTERNAL_WEIGHT if INTERNAL_TAG in rows[i][2][:120] else 1.0), i) for v, i in scored]
         scored.sort(key=lambda x: -x[0])
-        top = [x for x in scored[:k] if x[0] > 0]
+        top, per, n_int = [], Counter(), 0
+        for v, i in scored:
+            if v <= 0 or per[rows[i][0]] >= PER_SOURCE_MAX:
+                continue
+            is_int = INTERNAL_TAG in rows[i][2][:120]
+            if is_int and n_int >= INTERNAL_MAX:
+                continue
+            n_int += is_int
+            per[rows[i][0]] += 1
+            top.append((v, i))
+            if len(top) >= k:
+                break
         # Bảo đảm bao phủ thực thể: câu hỏi so sánh "Siemens và Hitachi" phải có đoạn cho CẢ HAI tên riêng hiếm
         toks = [w for w in dict.fromkeys(_tokens(query)) if len(w) > 2]
         for w in toks:

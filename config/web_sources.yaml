@@ -8,6 +8,19 @@ engines: [bing, duckduckgo, openalex]   # công cụ tìm; openalex = bài báo 
 max_pages: 5                             # số trang web đọc cho mỗi câu hỏi / nhiệm vụ
 excerpt_chars: 1400                      # độ dài trích đoạn mỗi trang đưa vào Qwen (giữ vừa 16K context)
 allow_other_domains: true                # false = chỉ dùng nguồn chính thức/uy tín
+max_other: 2                             # tối đa số trang "Chưa xác minh" mỗi lần tra (chỉ khi thiếu nguồn chính thức/uy tín)
+blocked:    # tên miền rác thường gặp (từ điển, giải bài tập, giải trí) – thống kê từ 105 báo cáo Qwen 11–12/2026
+  - dictionary.cambridge.org
+  - wiktionary.org
+  - lingolandedu.com
+  - dictionary.zim.vn
+  - rdsic.edu.vn
+  - rung.vn
+  - hoidap247.com
+  - vio.edu.vn
+  - vietjack.com
+  - loigiaihay.com
+  - 24h.com.vn
 
 official:   # tổ chức tiêu chuẩn, cơ quan nhà nước, tập đoàn điện
   - iec.ch

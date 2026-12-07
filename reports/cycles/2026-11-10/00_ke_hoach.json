@@ -1,0 +1,46 @@
+{
+  "dt": [
+    {
+      "member": "physics",
+      "title": "Hiệu chỉnh mô hình nhiệt IEC 60076-7 cho MBA 110 kV tại Việt Nam",
+      "question": "Làm thế nào để hiệu chỉnh thông số mô hình nhiệt (thermal model) theo chuẩn IEC 60076-7 bằng dữ liệu đo điểm nóng thực tế từ các trạm biến áp 110 kV đang vận hành tại Việt Nam, đặc biệt trong điều kiện khí hậu nhiệt đới?"
+    },
+    {
+      "member": "substation",
+      "title": "Xây dựng Topology DT cấp trạm từ SCD và danh mục thiết bị",
+      "question": "Quy trình kỹ thuật nào để dựng Digital Twin cấp trạm (Substation DT) từ file SCD và danh mục thiết bị nhằm tái tạo chính xác topology + trạng thái real-time cho trạm 110 kV không người trực?"
+    },
+    {
+      "member": "standards",
+      "title": "Ánh xạ dữ liệu giám sát sang Logical Nodes IEC 61850-90-3",
+      "question": "Cách thức ánh xạ cụ thể các tín hiệu giám sát Transformer (nhiệt độ, DGA, PD) vào các Logical Nodes chuẩn IEC 61850 (SIML, SPDC, STMP, YPTR...) để đảm bảo interoperability?"
+    },
+    {
+      "member": "data_ai",
+      "title": "Thiết kế Health Index giải thích được cho MBA với dữ liệu online + lịch sử",
+      "question": "Phương pháp thiết kế Health Index nào kết hợp hiệu quả giữa mô hình vật lý và dữ liệu giám sát online/lịch sử để tạo ra chỉ số sức khỏe thiết bị có thể giải thích được (explainable AI) cho vận hành viên?"
+    }
+  ],
+  "market": [
+    {
+      "member": "tender_analyst",
+      "title": "Sàng lọc gói thầu TBA 30 ngày tới",
+      "question": "Liệt kê các gói thầu (KHLCNT/HSMT) trong vòng 30 ngày tới thuộc EVN/NPT/TCT Điện lực có hạng mục 'Giám sát online', 'SCADA' hoặc 'Digital Twin' kèm hạn nộp hồ sơ và tiêu chí kỹ thuật chính."
+    },
+    {
+      "member": "competitor_watch",
+      "title": "Phân tích đối thủ trúng thầu gần đây",
+      "question": "Tổng hợp danh sách các nhà thầu (trong nước/quốc tế) đã trúng gói giám sát online/BESS trong 6 tháng qua, kèm cấu hình giải pháp và mức giá trúng thầu."
+    },
+    {
+      "member": "vn_market",
+      "title": "Đánh giá tiềm năng Pilot Transformer DT",
+      "question": "Xác định danh sách khách hàng/đơn vị tại VN (EVN/NPT/TCT) có nhu cầu hoặc kế hoạch pilot Transformer Digital Twin trong Q1/2027 và các điều kiện nghiệm thu cụ thể."
+    },
+    {
+      "member": "benchmark",
+      "title": "So sánh tính năng & giá tham khảo Transformer DT",
+      "question": "Tổng hợp danh sách tính năng kỹ thuật chính và mức giá tham khảo của các sản phẩm Transformer Digital Twin thương mại từ vendor quốc tế (Trung Quốc, Châu Âu)."
+    }
+  ]
+}

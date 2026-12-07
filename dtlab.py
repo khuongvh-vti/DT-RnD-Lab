@@ -13,6 +13,8 @@
   python3 dtlab.py serve                  # mở ứng dụng web DT-RnD-Lab tại http://localhost:8766
   python3 dtlab.py free-models            # liệt kê model ':free' hiện có trên OpenRouter
   python3 dtlab.py dga --h2 100 --ch4 120 --c2h2 1 --c2h4 50 --c2h6 65
+  python3 dtlab.py eval --quick           # kiểm tra chất lượng Phòng R&D bằng bộ câu hỏi chuẩn (tests/eval/)
+  python3 dtlab.py eval --model qwen3.5:4b --local-only --no-web   # thử model khác, so sánh: eval --compare
 """
 from __future__ import annotations
 
@@ -46,6 +48,7 @@ def make_llm(s) -> OllamaClient:
     if model == "auto":
         model, _ = recommend_model()
     local = OllamaClient(o["host"], model, o["embed_model"], o["temperature"], o["num_ctx"], o["timeout_s"])
+    local.think_roles = set(o.get("think_roles") or [])
     from lab.cloud import HybridLLM
     return HybridLLM(local, s.get("cloud", {}), str(ROOT / "data"))
 
@@ -77,9 +80,23 @@ def main():
     sub.add_parser("free-models")
     sub.add_parser("site")
     sv = sub.add_parser("serve"); sv.add_argument("--port", type=int, default=8766)
+    ev = sub.add_parser("eval", help="chấm điểm Phòng R&D bằng bộ câu hỏi chuẩn")
+    ev.add_argument("--stages", default="retrieval,route,ask,plan", help="retrieval,route,ask,plan")
+    ev.add_argument("--quick", action="store_true", help="13 câu đại diện (~20–40 phút với qwen3.5:9b)")
+    ev.add_argument("--ids", default="", help="vd S01,C01,T03")
+    ev.add_argument("--group", default="", help="vd G2,G7")
+    ev.add_argument("--model", default="", help="đổi model chat local, vd qwen3.5:4b")
+    ev.add_argument("--local-only", action="store_true", help="tắt cloud để đo riêng model local")
+    ev.add_argument("--cloud", action="store_true", help="bật cloud (cần API key) để so sánh")
+    ev.add_argument("--no-web", action="store_true", help="không tra Internet (đo riêng kho + model)")
+    ev.add_argument("--think", action="store_true", help="bật chế độ suy luận (thinking) của Qwen local")
+    ev.add_argument("--label", default="")
+    ev.add_argument("--compare", action="store_true", help="bảng so sánh mọi lần chạy trong reports/eval")
     d = sub.add_parser("dga")
     for g in ("h2", "ch4", "c2h2", "c2h4", "c2h6"):
         d.add_argument(f"--{g}", type=float, required=True)
+    d.add_argument("--co", type=float); d.add_argument("--co2", type=float)
+    d.add_argument("--oltc", action="store_true", help="có OLTC thông dầu với thùng chính")
     args = ap.parse_args()
     s, team = load_cfg()
 
@@ -90,6 +107,11 @@ def main():
         print(f"Ollama: {'OK' if models else 'KHÔNG KẾT NỐI được – chạy `ollama serve`'}")
         print(f"Model đã có: {', '.join(models) or '(chưa có)'}")
         print(f"Model chat dùng: {llm.chat_model} | embedding: {llm.embed_model}")
+        if models and not any(m.split(":")[0] == llm.embed_model.split(":")[0] for m in models):
+            print(f"⚠️  CHƯA CÓ model embedding → kho chỉ tìm theo từ khóa. Chạy: ollama pull {llm.embed_model} "
+                  "rồi python3 dtlab.py ingest")
+        if models and not any(m == llm.chat_model or m.startswith(llm.chat_model + ":") for m in models):
+            print(f"⚠️  CHƯA CÓ model chat {llm.chat_model} → ollama pull {llm.chat_model}")
         print("Kho tri thức:", KnowledgeBase(s['paths']['index_db']).stats())
         c = s.get("cloud", {})
         if llm.cloud:
@@ -128,6 +150,31 @@ def main():
             git_sync(s, f"Báo cáo 3 ngày {p.parent.name}")
         else:
             print(boss.ask(args.question))
+    elif args.cmd == "eval":
+        from lab import evaluate as E
+        if args.compare:
+            print(E.compare(Path(s["paths"]["reports"]) / "eval")); return
+        from lab.team import Director
+        if args.model:
+            s["ollama"]["chat_model"] = args.model
+        if args.local_only:
+            s.setdefault("cloud", {})["enabled"] = False
+        if args.cloud:
+            s.setdefault("cloud", {})["enabled"] = True
+        llm = make_llm(s)
+        if args.think:
+            llm.local.think_default = True
+        kb = KnowledgeBase(s["paths"]["index_db"], llm, s["rag"]["chunk_chars"], s["rag"]["overlap_chars"])
+        kb.ingest(s["paths"]["library"], log=lambda *_: None)
+        boss = Director(team, s, llm, kb)
+        groups, qs = E.load_bank()
+        qs = E.select(qs, args.ids, args.group, args.quick)
+        stages = [x.strip() for x in args.stages.split(",") if x.strip()]
+        label = args.label or (f"{llm.chat_model}{'-think' if args.think else ''}{'-cloud' if llm.cloud else ''}"
+                               f"{'-noweb' if args.no_web else ''}{'-quick' if args.quick else ''}")
+        p = E.run(boss, kb, s, stages, qs, groups, label, web=not args.no_web,
+                  modules=boss.active_modules() or ["dt", "market"])
+        print(f"\n✓ Kết quả: {p}")
     elif args.cmd == "thermal":
         p = th.ThermalParams(cooling=args.cooling)
         n = int(args.hours * 60 / 3)
@@ -170,9 +217,12 @@ def main():
         for x in scl.condition_signals(m):
             print(f"  {x['ied']}/{x['ln']}  [{x['class']}] {x['meaning']}")
     elif args.cmd == "dga":
-        r = dga.diagnose(args.h2, args.ch4, args.c2h2, args.c2h4, args.c2h6)
-        for k, v in r.items():
-            print(f"{k}: {v}")
+        r = dga.diagnose(args.h2, args.ch4, args.c2h2, args.c2h4, args.c2h6, args.co, args.co2, args.oltc)
+        print("KẾT LUẬN:", r["conclusion"])
+        for n in r["notes"]:
+            print("Lưu ý:", n)
+        print(f"Duval 1: {r['duval']} {r['duval_pct']} | IEC 60599: {r['iec60599']} {r['ratios']}"
+              f"{' (tham khảo)' if r['status'] == 'normal' else ''}")
 
 
 if __name__ == "__main__":

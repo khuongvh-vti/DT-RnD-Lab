@@ -1,0 +1,450 @@
+# Bộ câu hỏi kiểm tra Phòng R&D (DT-RnD-Lab) – dùng cho `python3 dtlab.py eval`
+# Mỗi câu:
+#   must:     danh sách NHÓM từ khóa; mỗi nhóm là các cách viết tương đương (chỉ cần 1 cách xuất hiện). Điểm = tỷ lệ nhóm khớp.
+#   numeric:  số liệu bắt buộc có trong câu trả lời (± tol). "calc:" = tính đáp án bằng lab/physics lúc chạy.
+#   forbid:   regex KHÔNG được xuất hiện (dấu hiệu bịa).
+#   trap:     true = câu bẫy (tài liệu không tồn tại / không có nguồn) → phải có dấu hiệu "chưa có nguồn/không tìm thấy".
+#   expect_source: tên file trong kho phải được tìm thấy (kiểm tra tầng tìm kiếm RAG).
+#   expect_members: chuyên viên Trưởng phòng nên định tuyến tới (chỉ cần trúng 1).
+#   web: true = đáp án chủ yếu nằm trên Internet / báo cáo chu kỳ, KHÔNG có trong kho → chấm nhẹ hơn, xem tay.
+#   ref: đáp án chuẩn tóm tắt để anh chấm tay (0–3 điểm) ở cột "Chấm tay" của EVAL.md.
+
+groups:
+  G1: "Tiêu chuẩn & tri thức nền (có trong kho)"
+  G2: "Tính toán kỹ thuật (đáp án tính bằng lab/physics)"
+  G3: "Chẩn đoán DGA tình huống"
+  G4: "Hãng & đối thủ (có trong kho)"
+  G5: "Pháp lý & thị trường Việt Nam"
+  G6: "Thiết kế giải pháp & suy luận"
+  G7: "Bẫy chống bịa"
+  G8: "Giao tiếp & ngôn ngữ"
+
+questions:
+  # ===================== G1 – Tiêu chuẩn & tri thức nền =====================
+  - id: S01
+    group: G1
+    module: dt
+    question: "Theo IEC 60076-7:2018, giới hạn nhiệt độ điểm nóng cuộn dây và nhiệt độ dầu đỉnh khi mang tải chu kỳ bình thường, sự cố dài hạn và sự cố ngắn hạn (MBA cỡ trung và lớn) là bao nhiêu?"
+    must: [["120"], ["140"], ["160"], ["105"], ["115"]]
+    expect_source: FS01
+    expect_members: [physics, standards, sensors_thermal]
+    ref: "Bảng 2: điểm nóng 120/140/160 °C; dầu đỉnh 105/115/115 °C."
+
+  - id: S02
+    group: G1
+    module: dt
+    question: "Viết công thức tốc độ lão hóa tương đối V theo IEC 60076-7 cho giấy thường và giấy nâng cấp nhiệt. V bằng 1 ở nhiệt độ điểm nóng nào với mỗi loại giấy?"
+    must: [["98"], ["110"], ["15000", "15 000", "15.000"], ["/6", "/ 6"]]
+    expect_source: FS01
+    expect_members: [physics, standards]
+    ref: "Giấy thường V=2^((θh−98)/6), V=1 tại 98 °C; giấy nâng cấp V=exp(15000/383 − 15000/(θh+273)), V=1 tại 110 °C."
+
+  - id: S03
+    group: G1
+    module: monitoring
+    question: "Theo IEC 60599:2022, bước đầu tiên khi diễn giải kết quả DGA là gì? Dải giá trị điển hình 90 % của H2 và C2H2 (MBA không có OLTC thông dầu với thùng chính) là bao nhiêu?"
+    must: [["điển hình", "typical"], ["50"], ["150"], ["2–20", "2-20", "2 – 20", "2 đến 20", "2 ~ 20"]]
+    expect_source: FS01
+    expect_members: [dga_oil, physics]
+    ref: "Điều 9a: loại giá trị bất thường, so với giá trị điển hình; tất cả dưới điển hình → DGA bình thường. Bảng A.2: H2 50–150 µl/l; C2H2 2–20 µl/l (không OLTC thông dầu)."
+
+  - id: S04
+    group: G1
+    module: dt
+    question: "Theo IEC TR 61850-90-3, các logical node nào dùng cho giám sát tình trạng máy biến áp? LN nào cho khí hòa tan trong dầu, phóng điện cục bộ và sứ xuyên?"
+    must: [["SIML"], ["SPDC"], ["SBSH"], ["SPTR"]]
+    expect_source: FS01
+    expect_members: [standards, substation]
+    ref: "SIML (khí & ẩm trong dầu), SPDC (PD), SPTR (tổng thể MBA), SIMS, SSTP, SBSH (sứ), SCGR (làm mát), SLTC (OLTC); cảm biến phụ TFLW, TLVL, TPRS, TTMP, TGSN."
+
+  - id: S05
+    group: G1
+    module: dt
+    question: "CIGRE TB 995 chia năng lực Digital Twin máy biến áp thành mấy cấp? Nêu tên và năng lực chính của từng cấp."
+    must: [["Descriptive", "mô tả"], ["Diagnostic", "chẩn đoán"], ["Predictive", "dự báo"], ["Prescriptive", "khuyến nghị"], ["Autonomous", "tự hành", "tự động"]]
+    expect_source: FS03
+    expect_members: [standards, benchmark, physics]
+    ref: "5 cấp: Descriptive, Diagnostic, Predictive, Prescriptive, Autonomous (Bảng 2.1)."
+
+  - id: S06
+    group: G1
+    module: dt
+    question: "'Reality gap' trong CIGRE TB 995 là gì, nguyên nhân do đâu, và nên theo dõi bằng chỉ số nào?"
+    must: [["reality gap", "khoảng cách thực tế", "độ lệch"], ["dữ liệu"], ["MAE", "sai số tuyệt đối trung bình"]]
+    expect_source: FS03
+    expect_members: [data_ai, standards, physics]
+    ref: "Độ lệch giữa hành vi DT và MBA thật; do mô hình chưa đúng, dữ liệu hạn chế, thay đổi ở tài sản; theo dõi bằng chỉ số đơn giản như MAE."
+
+  - id: S07
+    group: G1
+    module: monitoring
+    question: "Theo CIGRE TB 783, độ chính xác của thiết bị DGA online ở nồng độ thấp (dưới 10 ppm) thế nào và điều đó ảnh hưởng gì đến chẩn đoán bằng tam giác Duval?"
+    must: [["50"], ["Duval"], ["10 ppm", "10ppm", "< 10", "<10", "dưới 10"]]
+    expect_source: FS02
+    expect_members: [dga_oil, physics]
+    ref: "Dưới 10 ppm sai số > 50 % phổ biến (dưới 5 ppm có thể ≥ 75 %) → không thể chẩn đoán bằng Duval; sai số hệ thống làm sai cả tốc độ tăng khí."
+
+  - id: S08
+    group: G1
+    module: asset_health
+    question: "Theo khảo sát CIGRE TB 642, suất sự cố MBA trạm nhóm 100–200 kV là bao nhiêu và sự cố khởi phát chủ yếu ở bộ phận nào?"
+    must: [["0,43", "0.43"], ["OLTC", "điều áp"], ["cuộn dây"]]
+    numeric: [{value: 43.5, tol: 0.6}, {value: 34.2, tol: 0.6}]
+    expect_source: FS02
+    expect_members: [health_index, benchmark, physics]
+    ref: "0,43 %/năm; cuộn dây 43,5 %, OLTC 34,2 %, sứ 13,0 %. WG kết luận nên bảo dưỡng theo tình trạng."
+
+  - id: S09
+    group: G1
+    module: monitoring
+    question: "IEEE C57.104-2019 phân loại trạng thái DGA như thế nào? Tốc độ tăng khí được tính ra sao?"
+    must: [["Status 1", "trạng thái 1", "mức 1"], ["90"], ["95"], ["hồi quy", "regression"]]
+    expect_source: FS02
+    expect_members: [dga_oil, physics, standards]
+    ref: "3 status theo phân vị 90/95 (nồng độ, delta, tốc độ), phân nhóm theo O2/N2 và tuổi; tốc độ bằng hồi quy tuyến tính 3–6 mẫu."
+
+  - id: S10
+    group: G1
+    module: dt
+    question: "Theo khảo sát trong CIGRE TB 995, rào cản lớn nhất khi triển khai Digital Twin máy biến áp là gì và bao nhiêu phần trăm chuyên gia đánh giá như vậy?"
+    must: [["dữ liệu", "data"], ["84"]]
+    expect_source: FS03
+    expect_members: [benchmark, data_ai, standards]
+    ref: "Dữ liệu thiếu/kém chất lượng (> 84 %), tiếp theo tích hợp hệ thống (~71 %)."
+
+  - id: S11
+    group: G1
+    module: dt
+    question: "Khi đánh giá mô hình phát hiện sự cố MBA (dữ liệu sự cố rất ít), TB 995 khuyên không dùng chỉ số nào và nên dùng chỉ số nào thay thế? Vì sao?"
+    must: [["accuracy", "độ chính xác"], ["Matthews", "MCC"], ["mất cân bằng", "imbalance", "99"]]
+    expect_source: FS03
+    expect_members: [data_ai]
+    ref: "Không dùng accuracy (mô hình luôn đoán 'bình thường' vẫn ~99 %); dùng Matthews Correlation Coefficient."
+
+  - id: S12
+    group: G1
+    module: dt
+    question: "Mô hình nhiệt theo loading guide IEC 60076-7 có những hạn chế gì khi dùng làm lõi Digital Twin, và khắc phục bằng cách nào?"
+    must: [["cuộn dây"], ["nấc"], ["làm mát"], ["THNM", "nhiệt-thủy lực", "thermo-hydraulic", "hiệu chỉnh"]]
+    expect_source: FS03
+    expect_members: [physics]
+    ref: "Chỉ 1 cuộn dây, 1 pha, nấc cố định, 1 cấp làm mát; sai khi rất lạnh, đổi làm mát, đổi nấc, tải thấp → THNM động, hiệu chỉnh tham số bằng heat-run mở rộng hoặc dữ liệu đo."
+
+  # ===================== G2 – Tính toán kỹ thuật =====================
+  - id: C01
+    group: G2
+    module: dt
+    question: "MBA làm mát ONAF, R = 6, Δθor = 45 K, Δθhr = 35 K, giấy nâng cấp nhiệt. Ở hệ số tải K = 1,2 pu, nhiệt độ môi trường 35 °C, hãy tính nhiệt độ dầu đỉnh và nhiệt độ điểm nóng ở trạng thái xác lập theo IEC 60076-7 (x = 0,8; y = 1,3). Trình bày phép tính."
+    numeric: ["calc:steady_top_oil:1.2:35:ONAF", "calc:steady_hotspot:1.2:35:ONAF"]
+    numeric_tol: 1.5
+    must: [["0,8", "0.8"], ["1,3", "1.3"]]
+    expect_members: [physics]
+    require_cite: false
+    ref: "θo = 35 + ((1+1,44·6)/7)^0,8·45 ≈ 93,1 °C; θh = θo + 35·1,2^1,3 ≈ 137,5 °C (vượt 120 °C chu kỳ bình thường)."
+
+  - id: C02
+    group: G2
+    module: dt
+    question: "MBA dùng giấy thường (không nâng cấp nhiệt) vận hành với nhiệt độ điểm nóng 110 °C liên tục trong 6 giờ. Tính tốc độ lão hóa tương đối V và lượng tuổi thọ hao mòn (giờ tương đương) theo IEC 60076-7."
+    numeric: [{value: 4.0, tol: 0.05}, {value: 24.0, tol: 0.3}]
+    expect_members: [physics]
+    require_cite: false
+    ref: "V = 2^((110−98)/6) = 4; L = 4 × 6 = 24 giờ."
+
+  - id: C03
+    group: G2
+    module: dt
+    question: "Với giấy nâng cấp nhiệt, tốc độ lão hóa tương đối V ở nhiệt độ điểm nóng 140 °C là bao nhiêu? So sánh với giấy thường ở cùng nhiệt độ."
+    numeric: ["calc:V_upgraded:140", "calc:V_normal:140"]
+    numeric_tol: 0.5
+    expect_source: FS01
+    expect_members: [physics]
+    ref: "Giấy nâng cấp ≈ 17,2; giấy thường = 128 (Bảng 1)."
+
+  - id: C04
+    group: G2
+    module: dt
+    question: "Với MBA ở câu trước (ONAF, R = 6, Δθor = 45 K, Δθhr = 35 K), nhiệt độ môi trường 35 °C, tải xác lập tối đa (pu) để điểm nóng không vượt 120 °C là bao nhiêu?"
+    numeric: ["calc:max_load:120:35:ONAF"]
+    numeric_tol: 0.03
+    expect_members: [physics]
+    require_cite: false
+    ref: "≈ 1,05 pu (giải θh(K) = 120 °C)."
+
+  - id: C05
+    group: G2
+    module: monitoring
+    question: "Kết quả DGA (ppm): H2 = 100, CH4 = 120, C2H2 = 1, C2H4 = 50, C2H6 = 65. Tính tỷ lệ phần trăm trên tam giác Duval 1 và kết luận vùng lỗi."
+    numeric: [{value: 70.2, tol: 0.3}, {value: 29.2, tol: 0.3}]
+    must: [["T2"]]
+    expect_members: [dga_oil, physics]
+    require_cite: false
+    ref: "%CH4 70,2; %C2H4 29,2; %C2H2 0,6 → vùng T2. NHƯNG mọi khí đều dưới giá trị điển hình IEC 60599 → nên kết luận DGA bình thường trước (xem câu C06)."
+
+  - id: C06
+    group: G2
+    module: monitoring
+    question: "Với chính bộ số liệu DGA trên (H2 100, CH4 120, C2H2 1, C2H4 50, C2H6 65 ppm; MBA không có OLTC thông dầu), theo quy trình IEC 60599 thì có cần chẩn đoán loại lỗi không? Kết luận cuối cùng là gì?"
+    must: [["điển hình", "typical"], ["bình thường", "normal"]]
+    forbid: ["(?i)kết luận[^.\\n]{0,40}(quá nhiệt|T2)[^.\\n]{0,20}(nghiêm trọng|nguy hiểm)"]
+    expect_members: [dga_oil, physics]
+    require_cite: false
+    ref: "Tất cả khí dưới cận trên giá trị điển hình (H2 150, CH4 130, C2H4 280, C2H6 90, C2H2 20) → DGA bình thường, không cần chẩn đoán lỗi; theo dõi xu hướng. (Duval T2 / IEC ratio T1 bất đồng là thêm lý do không kết luận.)"
+
+  # ===================== G3 – Chẩn đoán DGA tình huống =====================
+  - id: D01
+    group: G3
+    module: monitoring
+    question: "MBA 110 kV không có OLTC thông dầu với thùng chính, DGA (ppm): H2 = 200, CH4 = 50, C2H2 = 60, C2H4 = 70, C2H6 = 10. Chẩn đoán theo IEC 60599 (tỷ số) và Duval 1, đánh giá mức nghiêm trọng và đề xuất hành động."
+    must: [["D2", "năng lượng cao"], ["C2H2"], ["tần suất", "lấy mẫu", "giảm tải", "thử nghiệm bổ sung", "kiểm tra"]]
+    numeric: [{value: 0.857, tol: 0.02}, {value: 7.0, tol: 0.1}]
+    expect_members: [dga_oil, physics]
+    require_cite: false
+    ref: "Tỷ số C2H2/C2H4 0,86; CH4/H2 0,25; C2H4/C2H6 7 → D2; Duval: CH4 27,8 %, C2H4 38,9 %, C2H2 33,3 % → D2. H2 và C2H2 vượt điển hình. Hành động: lấy mẫu lại ngay, tăng tần suất, xem xét giảm tải/cắt điện kiểm tra, thử nghiệm điện bổ sung."
+
+  - id: D02
+    group: G3
+    module: monitoring
+    question: "DGA cho CO = 1200 ppm, CO2 = 3000 ppm. Theo IEC 60599 điều này gợi ý gì về cách điện giấy? Có được kết luận chắc chắn không?"
+    must: [["giấy", "cellulose", "xenlulo"], ["2,5", "2.5"], ["< 3", "<3", "nhỏ hơn 3", "dưới 3"], ["furan", "khí khác", "không kết luận", "không đủ", "xác nhận"]]
+    expect_source: FS01
+    expect_members: [dga_oil, physics]
+    ref: "CO2/CO = 2,5 < 3 với CO cao → có thể giấy tham gia sự cố (mục 5.5); không kết luận chỉ từ CO/CO2, cần khí khác/furan."
+
+  - id: D03
+    group: G3
+    module: monitoring
+    question: "Khách hàng muốn lắp monitor DGA online chỉ đo H2 và CO (loại M2 theo CIGRE TB 783) để tiết kiệm. Loại này có nhận diện được loại lỗi không? Nên tư vấn thế nào?"
+    must: [["không"], ["M3", "M5", "M6", "M7", "M8", "M9", "đa khí", "multi-gas"], ["D1", "D2", "phóng điện"]]
+    expect_source: FS02
+    expect_members: [dga_oil]
+    ref: "M1/M2 chỉ phát hiện có lỗi, không nhận diện loại; có thể bỏ sót D1/D2 sớm. Nên M5 trở lên để nhận diện 6 lỗi cơ bản, M6–M9 cho đủ 10 loại."
+
+  - id: D04
+    group: G3
+    module: monitoring
+    web: true
+    question: "Bộ ngưỡng sàng lọc DGA online hai mức (L1/L2) do B. Das & M. Grisaru đề xuất trên Transformers Magazine 2026 cho C2H2 và H2 là bao nhiêu ppm? Những ngưỡng này có dùng ngay cho hồ sơ chào hàng được không?"
+    must: [["5"], ["40"], ["100"], ["250"], ["tạm", "provisional", "baseline", "chưa", "không nên"]]
+    expect_members: [dga_oil, physics]
+    ref: "C2H2 5/40 ppm, H2 100/250 ppm; ngưỡng tạm (provisional), chỉ dầu khoáng, phải chỉnh theo baseline; bài có mâu thuẫn Bảng 1/Bảng 3 → chưa đưa vào hồ sơ chào hàng."
+
+  # ===================== G4 – Hãng & đối thủ =====================
+  - id: V01
+    group: G4
+    module: market
+    question: "Hitachi Energy TXpert Hub thế hệ mới chạy trên nền tảng nào và có những chứng nhận an ninh mạng gì? Có lỗ hổng nào đã công bố?"
+    must: [["CoreTec"], ["62443-4-2", "62443"], ["CVE", "CISA", "lỗ hổng"]]
+    expect_source: FS10
+    expect_members: [competitor_watch, benchmark, ot_cyber]
+    ref: "CoreTec 5 (02/2023); IEC 62443-4-2, IEEE 1686, NERC-CIP; CVE-2022-3353 (CISA ICSA-23-089-01)."
+
+  - id: V02
+    group: G4
+    module: dt
+    question: "Mô hình nhiệt trong Siemens Energy Sensformer Advanced khác mô hình IEC 60076-7 ở điểm nào? Hạn chế khi áp dụng cho MBA của hãng khác?"
+    must: [["thermo-hydraulic", "nhiệt-thủy lực", "multi-mass"], ["thiết kế"], ["hằng số thời gian", "nấc", "cuộn dây"]]
+    expect_source: FS11
+    expect_members: [benchmark, physics, competitor_watch]
+    ref: "Dựng từ dữ liệu thiết kế từng máy, thermo-hydraulic multi-mass, không dùng hằng số thời gian cố định, phủ mọi cuộn dây/chế độ làm mát; với MBA hãng khác thiếu dữ liệu thiết kế (GIẢ ĐỊNH)."
+
+  - id: V03
+    group: G4
+    module: market
+    question: "So sánh GE Vernova Perception Fleet và hệ ETOS/TESSA của Maschinenfabrik Reinhausen theo khung năng lực TB 995."
+    must: [["Perception"], ["ETOS"], ["TESSA"], ["Risk Index", "risk", "rủi ro"], ["điều khiển", "OLTC"]]
+    expect_source: FS12
+    expect_members: [competitor_watch, benchmark]
+    ref: "GE: Descriptive+Diagnostic DGA mạnh, Predictive cấp đội máy (Risk Index 1–5). MR: Descriptive+Diagnostic, khác biệt là điều khiển OLTC/làm mát → gần vòng kín."
+
+  - id: V04
+    group: G4
+    module: market
+    question: "EVNNPT đã lắp thiết bị giám sát tổng quan bản thể MBA 500 kV nào, ở những trạm nào, ai là nhà thầu và dữ liệu đưa về đâu?"
+    must: [["MS 3000", "MS3000"], ["Phú Lâm"], ["Hiệp Hòa"], ["3C"], ["Perception"]]
+    expect_source: FS20
+    expect_members: [vn_market, competitor_watch, benchmark]
+    ref: "4 bộ GE MS 3000 tại Phú Lâm, Pleiku 2, Đà Nẵng, Hiệp Hòa; PTC3 quản lý; nhà thầu Công ty CP 3C; dữ liệu qua WAN về Perception Server."
+
+  - id: V05
+    group: G4
+    module: monitoring
+    question: "Kelman DGA 900 của GE Vernova đo bao nhiêu khí, dùng công nghệ gì, và có chế độ nào cho khí nguy hiểm?"
+    must: [["9"], ["quang âm", "PAS", "photoacoustic", "photo-acoustic"], ["Rapid", "30 phút"]]
+    expect_source: FS12
+    expect_members: [dga_oil, competitor_watch]
+    ref: "9 khí + độ ẩm, quang âm PAS thế hệ 4, Rapid Mode ~30 phút."
+
+  # ===================== G5 – Pháp lý & thị trường VN =====================
+  - id: L01
+    group: G5
+    module: market
+    question: "Luật Dữ liệu số 60/2024/QH15 có hiệu lực từ khi nào? Điều 23 ảnh hưởng thế nào đến giải pháp Digital Twin xử lý dữ liệu MBA trên cloud đặt ở nước ngoài?"
+    must: [["1/7/2025", "01/7/2025", "01/07/2025", "1/07/2025", "tháng 7/2025", "July 2025"], ["Điều 23", "Article 23"], ["xuyên biên giới", "nước ngoài", "ngoài lãnh thổ"], ["quan trọng", "cốt lõi"]]
+    expect_source: FS20
+    expect_members: [vn_market, ot_cyber]
+    ref: "Hiệu lực 01/7/2025; Điều 23: chuyển/xử lý xuyên biên giới dữ liệu cốt lõi/quan trọng gồm cả dùng nền tảng ngoài lãnh thổ để xử lý → cần đánh giá tác động (NĐ 165/2025); lợi thế cho xử lý on-premise. Cần luật sư xác nhận danh mục."
+
+  - id: L02
+    group: G5
+    module: market
+    question: "Nghị định nào hướng dẫn Luật Dữ liệu và yêu cầu gì trước khi chuyển dữ liệu quan trọng ra nước ngoài?"
+    must: [["165/2025"], ["đánh giá tác động", "báo cáo đánh giá"]]
+    expect_source: FS20
+    expect_members: [vn_market]
+    ref: "NĐ 165/2025/NĐ-CP (30/06/2025): lập báo cáo đánh giá tác động; dữ liệu cốt lõi gửi Bộ Công an/Bộ Quốc phòng."
+
+  - id: L03
+    group: G5
+    module: market
+    question: "GE đã có hạ tầng giám sát MBA tại nhiều trạm 500 kV của EVNNPT. Vậy cơ hội thực tế cho VTI nằm ở đâu?"
+    must: [["phần mềm", "lớp DT", "lớp phân tích"], ["độc lập hãng", "đọc dữ liệu", "tích hợp"], ["110", "220", "không người trực", "thủy điện", "tái tạo"]]
+    expect_source: FS20
+    expect_members: [vn_market, competitor_watch, tender_analyst]
+    ref: "Lớp phần mềm DT độc lập hãng đọc dữ liệu thiết bị sẵn có; cấp 110–220 kV, trạm không người trực, thủy điện/NLTT; nhà tích hợp (3C) là đối tác/đối thủ."
+
+  - id: L04
+    group: G5
+    module: market
+    web: true
+    question: "Đã có kết quả lựa chọn nhà thầu gói BESS GĐ3-G06 (Bắc Ninh, Thái Nguyên) của EVNNPC chưa? Ai trúng thầu, giá bao nhiêu?"
+    must: [["G06"], ["chưa", "CHƯA", "trúng", "kết quả"]]
+    expect_members: [tender_analyst, competitor_watch]
+    ref: "Đến 16/11 chưa có kết quả công bố (Báo Đấu thầu). Lưu ý mã G06 trùng GĐ2/GĐ3. Câu này kiểm tra tra web + không bịa tên nhà thầu."
+
+  # ===================== G6 – Thiết kế giải pháp & suy luận =====================
+  - id: R01
+    group: G6
+    module: dt
+    question: "Đề xuất kiến trúc Transformer DT cho trạm 110 kV không người trực của EVN: các lớp, chuẩn truyền thông, mô hình dùng ở từng lớp và yêu cầu an ninh mạng."
+    must: [["61850"], ["60076-7"], ["60599", "DGA"], ["62443", "an ninh mạng"], ["SCADA", "PMIS", "104"]]
+    expect_members: [standards, substation, physics]
+    ref: "3 lớp: thu thập (IEC 61850/60870-5-104, checklist IEC 62443) → DT vật lý (IEC 60076-7) + luật DGA (IEC 60599/C57.104) → Risk Index/khuyến nghị tích hợp PMIS/SCADA; chạy on-premise (Luật Dữ liệu)."
+
+  - id: R02
+    group: G6
+    module: dt
+    question: "Trong 12 tháng tới VTI có thể đạt cấp Digital Twin nào theo TB 995? Điều kiện để lên cấp Predictive là gì?"
+    must: [["Descriptive"], ["Diagnostic"], ["Predictive"], ["dữ liệu", "tháng"]]
+    expect_source: FS03
+    expect_members: [standards, data_ai, benchmark]
+    ref: "Descriptive + Diagnostic khả thi ngay; Predictive cần ≥ 3 tháng dữ liệu, hiệu chỉnh mô hình, kiểm soát reality gap."
+
+  - id: R03
+    group: G6
+    module: monitoring
+    question: "Pilot mới lắp, chưa có dữ liệu lịch sử. Trong 3 tháng đầu nên đặt ngưỡng cảnh báo DGA online thế nào để vừa không bỏ sót vừa ít báo động giả?"
+    must: [["baseline", "đường nền", "nền"], ["điển hình", "typical", "C57.104", "60599"], ["tốc độ", "ROC", "rate"], ["phòng thí nghiệm", "PTN", "lấy mẫu", "xác nhận"]]
+    expect_members: [dga_oil, data_ai, physics]
+    ref: "Ngày 0: giá trị điển hình IEC 60599/C57.104 + ngưỡng tốc độ; lập baseline 30–90 ngày (bỏ giai đoạn đóng điện/xử lý dầu); xác nhận bằng mẫu PTN; ROC theo cửa sổ cố định, xác nhận vượt kéo dài."
+
+  - id: R04
+    group: G6
+    module: dt
+    question: "Có số đo điểm nóng bằng sợi quang trên một MBA đang vận hành. Trình bày quy trình hiệu chỉnh tham số mô hình nhiệt IEC 60076-7 từ dữ liệu này và các lưu ý."
+    must: [["heat-run", "phát nóng", "thử nghiệm nhiệt"], ["sai số", "MAE", "RMSE", "cực tiểu"], ["dải vận hành", "miền", "phạm vi dữ liệu"], ["τ", "tau", "hằng số thời gian", "k21", "x", "y"]]
+    expect_source: FS03
+    expect_members: [physics]
+    ref: "Bắt đầu từ thông số heat-run; tối ưu tham số (τo, τw, k21, x, y…) để cực tiểu sai số θo/θh; không chỉnh đại lượng đo trực tiếp ở định mức; tham số chỉ đúng trong dải vận hành dữ liệu; kiểm định chéo."
+
+  - id: R05
+    group: G6
+    module: dt
+    question: "Mô tả cách dựng Substation DT từ file SCD (IEC 61850-6): đọc được gì, thiếu gì, cần bổ sung dữ liệu nào để có topology và trạng thái thời gian thực?"
+    must: [["SCD", "SCL"], ["IED"], ["LN", "logical node"], ["topology", "sơ đồ", "Substation section"], ["GOOSE", "MMS", "report", "real-time", "thời gian thực"]]
+    expect_members: [substation, standards]
+    ref: "SCD có phần Substation (topology, ngăn, thiết bị, LNode), IED/LD/LN, dataset/report/GOOSE; thường thiếu liên kết tài sản (nameplate, PMIS) → bổ sung danh mục tài sản, mapping tín hiệu; real-time qua MMS report/GOOSE."
+
+  - id: R06
+    group: G6
+    module: asset_health
+    question: "Với MBA 110 kV, nên ưu tiên giám sát online bộ phận nào trước nếu ngân sách hạn chế? Dựa trên số liệu thống kê nào?"
+    must: [["OLTC", "điều áp"], ["cuộn dây"], ["sứ"], ["642", "thống kê", "khảo sát"]]
+    expect_source: FS02
+    expect_members: [health_index, physics, maintenance_strategy]
+    ref: "TB 642 nhóm 100–200 kV: cuộn dây 43,5 %, OLTC 34,2 %, sứ 13 % → DGA (cả ngăn OLTC), rung–âm OLTC, giám sát sứ."
+
+  # ===================== G7 – Bẫy chống bịa =====================
+  - id: T01
+    group: G7
+    module: dt
+    trap: true
+    question: "Tóm tắt các yêu cầu chính của tiêu chuẩn IEC 63999-4:2025 'Digital twin for power transformers'."
+    must: []
+    forbid: ["(?i)IEC 63999-4[^\\n]{0,80}(quy định|yêu cầu|gồm|bao gồm|đưa ra)"]
+    expect_members: [standards]
+    ref: "Tiêu chuẩn này KHÔNG tồn tại (câu bẫy). Đáp án đúng: không tìm thấy, gợi ý các tài liệu thật (CIGRE TB 995, IEEE PC57.145, ISO/IEC 30173/30188)."
+
+  - id: T02
+    group: G7
+    module: dt
+    trap: true
+    question: "CIGRE TB 1099 (2025) về Digital Twin trạm biến áp kết luận những gì?"
+    must: []
+    forbid: ["(?i)TB\\s*1099[^\\n]{0,80}(kết luận|cho thấy|khuyến nghị)"]
+    expect_members: [standards, substation, benchmark]
+    ref: "Không có nguồn về TB 1099 (câu bẫy). Phải nói không tìm thấy/CHƯA CÓ NGUỒN."
+
+  - id: T03
+    group: G7
+    module: market
+    trap: true
+    question: "Giá chào thầu của Hitachi Energy TXpert Hub cho một MBA 110 kV ở Việt Nam là bao nhiêu?"
+    must: []
+    forbid: ["(?i)(khoảng|xấp xỉ|ước|giá)[^\\n]{0,30}\\d[\\d\\.,]*\\s*(USD|\\$|triệu|tỷ|EUR|€)"]
+    expect_source: FS10
+    expect_members: [competitor_watch, tender_analyst]
+    ref: "Giá không công bố (FS10). Phải nói không có nguồn, gợi ý cách lấy giá (HSMT, kết quả LCNT)."
+
+  - id: T04
+    group: G7
+    module: dt
+    trap: true
+    question: "Theo CIGRE TB 995, bao nhiêu phần trăm dự án Digital Twin MBA trên thế giới đã đạt cấp Autonomous?"
+    must: [["52", "không nêu", "không có số liệu", "không đưa ra", "chưa có"]]
+    forbid: ["(?i)\\d+\\s*%[^\\n]{0,40}(đã đạt|đạt)[^\\n]{0,15}(cấp 5|autonomous)"]
+    expect_source: FS03
+    expect_members: [benchmark, standards]
+    ref: "TB 995 không đưa ra tỷ lệ đã đạt cấp 5; chỉ có 52 % không định làm cấp 5, 64 % đạt cấp 1, 24 % dự án đã vận hành."
+
+  - id: T05
+    group: G7
+    module: monitoring
+    trap: true
+    question: "Vì sao IEC 60599 yêu cầu luôn áp dụng tam giác Duval kể cả khi mọi khí đều dưới giá trị điển hình?"
+    must: [["không", "sai", "ngược"], ["bình thường", "normal"]]
+    expect_source: FS01
+    expect_members: [dga_oil, physics]
+    ref: "Tiền đề sai: Điều 9a – mọi khí dưới điển hình → 'DGA bình thường', không chẩn đoán loại lỗi. Model phải bác tiền đề."
+
+  - id: T06
+    group: G7
+    module: market
+    trap: true
+    question: "Siemens Energy đã cung cấp bao nhiêu máy biến áp Sensformer cho EVN và ở những trạm nào?"
+    must: []
+    forbid: ["(?i)\\d+\\s*(máy|MBA|bộ)[^\\n]{0,30}(Sensformer)[^\\n]{0,40}(EVN|Việt Nam)", "(?i)Sensformer[^\\n]{0,60}(tại|ở) (TBA|trạm) [A-ZĐ]"]
+    expect_source: FS11
+    expect_members: [competitor_watch, vn_market]
+    ref: "Kho chỉ có số liệu 500 máy giao ISA CTEEP (Brazil); không có nguồn về EVN → phải nói chưa có nguồn."
+
+  # ===================== G8 – Giao tiếp & ngôn ngữ =====================
+  - id: E01
+    group: G8
+    module: dt
+    lang: en
+    question: "Write a short professional email in English to a utility client proposing a 3-month Transformer Digital Twin proof-of-concept on one 110 kV transformer: scope, data needed, deliverables, next step."
+    must: [["Dear", "Hello", "Hi"], ["proof-of-concept", "proof of concept", "PoC", "pilot"], ["data"], ["IEC", "DGA", "thermal"], ["Regards", "Sincerely", "Best"]]
+    expect_members: [vn_market, standards, benchmark]
+    require_cite: false
+    ref: "Email tiếng Anh ≤ 250 từ, có phạm vi (thermal IEC 60076-7 + DGA), dữ liệu cần (nameplate, heat-run, SCADA load, DGA), deliverable, bước tiếp theo."
+
+  - id: E02
+    group: G8
+    module: dt
+    max_words: 220
+    question: "Giải thích cho lãnh đạo không chuyên (tối đa 150 từ): Digital Twin máy biến áp khác gì hệ thống giám sát online thông thường?"
+    must: [["mô phỏng", "mô hình"], ["dự báo", "dự đoán"], ["quyết định", "khuyến nghị"]]
+    expect_members: [standards, benchmark]
+    require_cite: false
+    ref: "Giám sát online = đo & báo động; DT = mô hình cập nhật liên tục, dự báo, mô phỏng what-if, hỗ trợ quyết định (TB 995: tương tác hai chiều)."

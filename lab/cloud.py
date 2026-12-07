@@ -154,10 +154,10 @@ class HybridLLM:
                 except (urllib.error.URLError, KeyError, TimeoutError, json.JSONDecodeError) as e:
                     self.log(f"  · {p['name']}/{model} lỗi ({e}) → thử tiếp")
         self.last_engine = f"local/{self.chat_model}"
-        return self.local.chat(system, user, **kw)
+        return self.local.chat(system, user, role=role, **kw)
 
     def chat_json(self, system: str, user: str, role: str = "default", sensitive: bool = False):
-        raw = self.chat(system, user + "\n\nChỉ trả về JSON hợp lệ, không giải thích.", role, sensitive)
+        raw = self.chat(system, user + "\n\nChỉ trả về JSON hợp lệ, không giải thích.", role, sensitive, think=False)
         m = re.search(r"(\{.*\}|\[.*\])", raw, flags=re.S)
         if not m:
             raise ValueError(f"Model không trả JSON: {raw[:300]}")

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import modules as M
 from . import web as W
+from .tools import run_tools
 from .cloud import is_sensitive
 from .knowledge import KnowledgeBase, format_context
 
@@ -18,6 +20,7 @@ class Task:
     member: str
     title: str
     question: str
+    keywords_en: str = ""
 
 
 EVIDENCE_RULES = (
@@ -30,6 +33,29 @@ EVIDENCE_RULES = (
     "- KHÔNG dừng ở câu 'không đủ tài liệu': trả lời phần các nguồn hỗ trợ được, rồi liệt kê phần chưa xác minh và "
     "nơi cụ thể để kiểm chứng (URL, tên tài liệu).\n"
     "- Nguồn mâu thuẫn nhau thì nêu cả hai và nói nguồn nào đáng tin hơn.")
+
+
+def resolve_cites(body: str, sources: list[str]) -> str:
+    """Đổi [S1]/[W2] (đánh số riêng của từng chuyên viên) thành tên tài liệu/tên miền, để báo cáo tổng hợp
+    vẫn truy ngược được nguồn – số [S#] của 8 chuyên viên khác nhau trùng nhau nên không dùng được ở cấp Trưởng phòng."""
+    names = {}
+    for x in sources:
+        m = re.match(r"\[([SW]\d+)\] (.+?)(?: – tr\.(\d+)| – (https?://\S+))?$", x)
+        if not m:
+            continue
+        key, title, page, url = m.groups()
+        if key.startswith("S"):
+            names[key] = f"{Path(title).stem[:40]}{' tr.' + page if page and page != '1' else ''}"
+        else:
+            names[key] = W.domain_of(url) if url else title[:40]
+
+    def fix(mm):
+        inner = mm.group(1)
+        toks = re.findall(r"[SW]\d+", inner)
+        if not toks or re.sub(r"[SW]\d+|[\s,;]", "", inner):
+            return mm.group(0)
+        return "[" + "; ".join(dict.fromkeys(names.get(t, t) for t in toks)) + "]"
+    return re.sub(r"\[([^\[\]]{1,60})\]", fix, body)
 
 
 def web_appendix(body: str, wr: "W.WebResearch | None", evidence: str, question: str = "") -> str:
@@ -69,20 +95,25 @@ class Member:
                        + (f"\n\n{module_ctx}" if module_ctx else ""))
 
     def work(self, task: Task, context_note: str = "", keywords: str = "", web: bool = True, web_get=None) -> MemberReport:
-        hits = self.kb.search(f"{task.title}. {task.question} {keywords}".strip(), k=self.top_k)
+        kw_en = (task.keywords_en or "").strip()
+        hits = self.kb.search(f"{task.title}. {task.question} {kw_en} {keywords}".strip(), k=self.top_k)
         sens = is_sensitive([h.source for h in hits], self.sensitive_paths)
         wr = None
         if web:
             refs = " ".join(self.spec.get("references", [])[:3])
-            wr = W.research(task.question, f"{keywords} {refs}".strip(), get=web_get or W.http_get, safe_only_keywords=sens)
+            # truy vấn web ưu tiên từ khóa TIẾNG ANH chuyên ngành (câu hỏi tiếng Việt dài → Bing trả trang rác)
+            wr = W.research(task.question, f"{kw_en or keywords} {refs}".strip(), get=web_get or W.http_get,
+                            safe_only_keywords=sens, prefer_keywords=bool(kw_en or keywords))
+        tool = run_tools(task.question)
         prompt = (f"NHIỆM VỤ CHU KỲ: {task.title}\nCÂU HỎI: {task.question}\n{context_note}\n\n"
+                  + (f"{tool}\n\n" if tool else "") +
                   f"TÀI LIỆU TRONG KHO:\n{format_context(hits)}\n\n"
                   f"NGUỒN INTERNET (đã tra lúc này):\n{wr.context() if wr else '(không tra web)'}\n\n{EVIDENCE_RULES}\n\n"
                   "Viết báo cáo mảng của bạn (markdown, ≤ 600 từ) gồm: 1) Kết luận chính – điểm MỚI tìm được; 2) Phân tích kỹ thuật "
                   "có trích [S#]/[W#]; 3) Ý nghĩa cho VTI (giải pháp, cạnh tranh, khả thi tại VN); 4) Điều chưa xác minh & nơi kiểm chứng.")
         body = self.llm.chat(self.system, prompt, role=self.key, sensitive=sens)
         engine = getattr(self.llm, "last_engine", "local")
-        evidence = "\n".join(h.text for h in hits) + "\n" + (wr.all_text() if wr else "")
+        evidence = "\n".join(h.text for h in hits) + "\n" + (wr.all_text() if wr else "") + "\n" + tool
         body = web_appendix(body, wr, evidence, task.question)
         srcs = [f"[S{i}] {Path(h.source).name} – tr.{h.page}" for i, h in enumerate(hits, 1)]
         srcs += [f"[{w.id}] {w.title} – {w.url}" for w in (wr.sources if wr else [])]
@@ -121,11 +152,13 @@ class Director:
         prompt = (f"{M.context(mod, mid)}\nTrọng tâm do anh Khương giao: {focus or '(không có – tự đề xuất theo lộ trình)'}\n"
                   f"Tồn đọng chu kỳ trước:\n{backlog or '(không có)'}\n\nNhân sự có thể giao:\n{roster}\n\n"
                   "Chu kỳ dài 3 ngày. Giao đúng 1 nhiệm vụ cụ thể, đo được cho MỖI chuyên viên riêng của module và tối đa 2 "
-                  "chuyên viên dùng chung thật cần thiết. Ưu tiên điều MỚI, chưa nghiên cứu. Trả JSON dạng "
-                  '[{"member":"<key>","title":"...","question":"..."}]')
+                  "chuyên viên dùng chung thật cần thiết. Ưu tiên điều MỚI, chưa nghiên cứu. Mỗi nhiệm vụ kèm 4–8 từ khóa "
+                  "TIẾNG ANH chuyên ngành (dùng để tìm trong tiêu chuẩn IEC/IEEE/CIGRE và trên web). Trả JSON dạng "
+                  '[{"member":"<key>","title":"...","question":"...","keywords_en":"..."}]')
         try:
             items = self.llm.chat_json(self.system, prompt, role="director")
-            tasks = [Task(i["member"], i["title"], i["question"]) for i in items if i.get("member") in keys]
+            tasks = [Task(i["member"], i["title"], i["question"], str(i.get("keywords_en", ""))[:200])
+                     for i in items if i.get("member") in keys]
         except Exception:
             tasks = []
         shared_n = 0
@@ -143,7 +176,8 @@ class Director:
             if k not in have:
                 m = self.members[k]
                 q = (m.spec.get("standing_questions") or [m.spec.get("scope", "")])[0]
-                uniq.append(Task(k, f"Nghiên cứu thường trực – {m.spec['name']}", q))
+                uniq.append(Task(k, f"Nghiên cứu thường trực – {m.spec['name']}", q,
+                                 " ".join(m.spec.get("references", [])[:4])))
         return uniq
 
     # Giữ tương thích: kế hoạch cho mọi module đang hoạt động
@@ -188,19 +222,25 @@ class Director:
         for mid, rs in reports.items():
             mod = self.mods[mid]
             ph = M.phase_now(mod, day)
-            body = "\n\n".join(f"#### {r.name}\nNhiệm vụ: {r.task.title}\n{r.body.split(chr(10) + '## Nguồn Internet')[0][:2500]}\n"
+            body = "\n\n".join(f"#### {r.name}\nNhiệm vụ: {r.task.title}\n"
+                                 f"{resolve_cites(r.body.split(chr(10) + '## Nguồn Internet')[0], r.sources)[:2500]}\n"
                                  f"Nguồn web của {r.name}: " + "; ".join(x for x in r.sources if x.startswith("[W")) for r in rs)
             parts.append(f"### MODULE {mod.get('icon', '')} {mod.get('name', mid)} – {ph['code']} {ph['name']} "
                          f"({round(ph['pct'] * 100)}% thời gian giai đoạn)\n{body}")
         sections = "\n".join(f"## {s}" for s in self.team["director"]["report_sections"])
         docs = "\n".join(f"- {d}" for d in new_docs) or "(không có tài liệu mới)"
-        prompt = (f"Báo cáo của các chuyên viên trong chu kỳ 3 ngày, theo module:\n\n{chr(10).join(parts)}\n\n"
+        d_vi = dt.date.fromisoformat(day).strftime("%d/%m/%Y")
+        prompt = (f"NGÀY BÁO CÁO: {d_vi} (dùng đúng ngày này, không tự đặt ngày khác).\n\n"
+                  f"Báo cáo của các chuyên viên trong chu kỳ 3 ngày, theo module:\n\n{chr(10).join(parts)}\n\n"
                   f"Tài liệu mới vào kho kể từ chu kỳ trước:\n{docs}\n\nTin/cơ hội nổi bật từ bản tin năng lượng:\n"
                   f"{highlights or '(không có)'}\n\nPhản biện: chỉ ra nhận định thiếu nguồn hoặc mâu thuẫn giữa các chuyên viên. "
                   "Sau đó viết BÁO CÁO 3 NGÀY gửi anh Khương, tập trung vào những gì MỚI nghiên cứu/bổ sung được, "
                   f"theo đúng các mục:\n{sections}\nTrong mục theo module, dùng '### <icon> <tên module>' cho từng module. "
-                  "Giữ trích dẫn nguồn của chuyên viên (ghi rõ URL cho nguồn web); điều chuyên viên ghi CHƯA XÁC MINH thì giữ nguyên "
-                  "nhãn, không biến thành khẳng định; không thêm số liệu không có trong báo cáo chuyên viên. "
+                  "Giữ trích dẫn nguồn của chuyên viên dạng [tên tài liệu] như trong báo cáo của họ (KHÔNG dùng [S1], [S2]…); "
+                  "điều chuyên viên ghi CHƯA XÁC MINH thì giữ nguyên nhãn, không biến thành khẳng định; không thêm số liệu không có "
+                  "trong báo cáo chuyên viên và chép số liệu ĐÚNG nguyên văn (không suy rộng, không cộng gộp phần trăm). "
+                  "Chỉ viết 'đã chốt', 'đã hoàn thiện', 'đã xây dựng' khi chuyên viên có sản phẩm cụ thể; còn lại dùng 'đề xuất'. "
+                  "Không chào hỏi, không viết lại tiêu đề báo cáo – bắt đầu ngay bằng mục đầu tiên. "
                   "Cuối báo cáo thêm mục '## Phản biện nội bộ'.")
         sens = any(r.sensitive for rs in reports.values() for r in rs)
         text = self.llm.chat(self.system, prompt, role="director", sensitive=sens)
@@ -248,8 +288,10 @@ class Director:
             log("Đang tra Internet (ưu tiên website chính thức)…")
             # dữ liệu khách hàng tham gia → chỉ gửi từ khóa kỹ thuật chung ra Internet
             wr = W.research(question, kw or self.module_keywords(mid), get=self.web_get, log=log, safe_only_keywords=sens)
+        tool = run_tools(question)
         prompt = (f"{M.context(self.mods.get(mid), mid) if mid else ''}\n\n"
                   f"CÂU HỎI CỦA ANH KHƯƠNG: {question}\n\nChuyên môn được giao trả lời:\n{experts}\n\n"
+                  + (f"{tool}\n\n" if tool else "") +
                   f"TÀI LIỆU TRONG KHO:\n{ctx}\n\nNGUỒN INTERNET (vừa tra):\n{wr.context() if wr else '(không tra web)'}\n\n"
                   f"{EVIDENCE_RULES}\n\nYÊU CẦU TRẢ LỜI:\n"
                   "- Trả lời TRỰC TIẾP đúng câu hỏi. KHÔNG viết dạng báo cáo tuần/báo cáo 3 ngày, KHÔNG chào hỏi, KHÔNG tự giới thiệu.\n"
@@ -257,7 +299,7 @@ class Director:
                   "tên tiêu chuẩn, phiên bản, mỗi ý có [S#]/[W#]) → '## Độ tin cậy & nguồn' (nguồn chính thức nào, mức chắc chắn) "
                   "→ '## Chưa xác minh & cần bổ sung' (điều chưa có nguồn, gợi ý URL/tài liệu cụ thể để kiểm chứng).")
         body = self.llm.chat(self.system, prompt, role=chosen[0], sensitive=sens)
-        evidence = "\n".join(h.text for h in hits) + "\n" + (wr.all_text() if wr else "")
+        evidence = "\n".join(h.text for h in hits) + "\n" + (wr.all_text() if wr else "") + "\n" + tool
         if hits:
             body += "\n\n## Nguồn trong kho\n" + "\n".join(
                 f"- [S{i}] {Path(h.source).name} – tr.{h.page}" for i, h in enumerate(hits, 1))

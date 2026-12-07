@@ -7,13 +7,16 @@ ollama:
   temperature: 0.3
   num_ctx: 16384        # 16 GB RAM: giữ 16K context để không tràn bộ nhớ
   timeout_s: 900
+  # Bật chế độ suy luận (thinking) chỉ cho vai trò kỹ thuật cần lập luận; JSON (định tuyến, lập kế hoạch) luôn tắt.
+  # Kiểm chứng bằng: python3 dtlab.py eval --quick --local-only (so với khi để think_roles: [])
+  think_roles: ["physics", "dga_oil"]
 
 # ===== Model cloud: ƯU TIÊN MIỄN PHÍ, xoay vòng nhiều model; hết free mới đến trả phí (nếu cho phép) rồi local =====
 # Bật: cloud.enabled: true + đặt biến môi trường API key (thêm vào ~/.zshrc):
 #   export DASHSCOPE_API_KEY="sk-..."     # Alibaba Cloud Model Studio, region Singapore (International)
 #   export OPENROUTER_API_KEY="sk-or-..." # OpenRouter (model ':free')
 cloud:
-  enabled: false
+  enabled: true                # chỉ có tác dụng khi đã đặt DASHSCOPE_API_KEY / OPENROUTER_API_KEY; không có key → tự chạy local
   allow_paid: false            # false = KHÔNG BAO GIỜ gọi model trả phí
   monthly_budget_usd: 10       # chỉ áp dụng khi allow_paid: true
   temperature: 0.3
@@ -25,7 +28,9 @@ cloud:
       api_key_env: "DASHSCOPE_API_KEY"
       # Mỗi model có quota miễn phí riêng (~1M token, 90 ngày từ khi kích hoạt) → xoay vòng, mạnh nhất trước.
       # Tên model đổi nhanh: kiểm tra mục Free quota trên console Model Studio và sửa danh sách này.
-      models: ["qwen3.8-max", "qwen3.7-max", "qwen3.7-plus", "qwen3.6-plus", "qwen3-max", "qwen3.8-flash"]
+      # qwen3.7-max: đã đối chiếu trang Billing Model Studio (12/2026) có quota miễn phí 1M token vùng Singapore.
+      # qwen3.8-*: CHƯA kiểm chứng tên/quota → để cuối; tên sai chỉ bị bỏ qua (HTTP 404) rồi thử model kế tiếp.
+      models: ["qwen3.7-max", "qwen3.7-plus", "qwen3.6-plus", "qwen3-max", "qwen3.8-max", "qwen3.8-flash"]
       token_quota_per_model: 1000000
       quota_safety: 0.9        # dừng ở 90% để không phát sinh phí
       expires: "2027-02-08"    # = ngày kích hoạt + 90 ngày; sửa theo ngày anh kích hoạt thực tế
