@@ -44,7 +44,6 @@
 - **CIGRE 2026, Special Report SC B1 – giám sát nhiệt cáp bằng DTS:** bài 11846 (tuyến cáp biển Fensfjorden) tăng ampacity 5–30% nhờ real-time thermal rating so với định mức tĩnh; bài 11923 dùng DTS lúc commissioning với tải chu kỳ khoảng 85% để lộ sớm lỗi ban đầu. Ý nghĩa: hai luận điểm bán DTS trực tiếp cho cáp 220 kV mới như Tân Sơn Nhất; em đọc bản tóm lược, chưa đọc từng paper.
 - **CIGRE 2026, cùng Special Report – PD và DAS cho cáp:** bài 11380 (PD bằng sợi quang thụ động + AI) phát hiện tới 10 pC trong phòng thí nghiệm; bài 12404 dùng DAS nhận đúng 8/9 sự cố thật, không báo nhầm. Ý nghĩa: PD sợi quang còn ở mức lab, chưa thay được thí nghiệm PD theo IEC 62067/IEC 60270 khi nghiệm thu.
 - **Energies 19(20), 4784 (10/10) – chẩn đoán lỗi MBA từ DGA:** cân bằng dữ liệu (Tomek link + weighted SMOTE), SVM-AdaBoost tối ưu tham số; độ chính xác nêu 97,17% (94,24% trên bộ dữ liệu thứ hai). Ý nghĩa: chỉ là kết quả trên dữ liệu nghiên cứu, cần đối chiếu IEC 60599/Duval trước khi dùng.
-- **arXiv 2609.40071 (30/09) – time-series foundation model + cấu trúc digital twin (Carnegie Mellon):** ràng buộc theo đồ thị cảm biến–bộ phận giảm lỗi dự báo tuổi thọ còn lại vài %; mới thử trên động cơ turbofan (C-MAPSS). Ý nghĩa: ý tưởng cho asset health, chưa kiểm chứng trên MBA.
 
 ## ⚠️ Giới hạn hôm nay
 - Ít tin mới trong 72 giờ ở mảng đối thủ và quốc tế nên số tin dưới 15, em không độn.
